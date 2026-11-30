@@ -92,6 +92,7 @@ namespace CPUFramework
             {
                 conn.Open();
                 cmd.Connection = conn;
+
                 Debug.Print(GetSQL(cmd));
                 try
                 {
