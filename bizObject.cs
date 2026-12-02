@@ -1,18 +1,12 @@
 ﻿using Microsoft.Data.SqlClient;
-using Microsoft.VisualBasic;
-using System;
-using System.Collections.Generic;
-using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Data;
 using System.Reflection;
 using System.Runtime.CompilerServices;
-using System.Security.Cryptography.X509Certificates;
-using System.Text;
 
 namespace CPUFramework
 {
-    public class bizObject : INotifyPropertyChanged
+    public class bizObject <T> : INotifyPropertyChanged where T:bizObject<T>, new()
     {
         string _typename = ""; string _tablename = ""; string _getsproc = ""; string _updatesproc = ""; string _deletesproc = "";
         string _primarykeyname = ""; string _primarykeyparamname = "";
@@ -48,6 +42,33 @@ namespace CPUFramework
             }
             _datatable = dt;
             return dt;
+        }
+        public List<T> GetList(bool includeblank = false)
+        {
+            List<T> lst = new();
+            SqlCommand cmd = SQLUtility.GetSqlCommand(_getsproc);
+            SQLUtility.SetParamValues(cmd, "@All", 1);
+            SQLUtility.SetParamValues(cmd, "@IncludeBlank", includeblank);
+            var dt = SQLUtility.GetDataTable(cmd);
+            
+            foreach (DataRow dr in dt.Rows)
+            {
+                T obj = new T();
+                obj.LoadProps(dr);
+                lst.Add(obj);
+            }
+            return lst;
+        }
+        protected List<T> GetListFromDataTable(DataTable dt)
+        {
+            List<T> lst = new();
+            foreach (DataRow dr in dt.Rows)
+            {
+                T obj = new T();
+                obj.LoadProps(dr);
+                lst.Add(obj);
+            }
+            return lst;
         }
         private void LoadProps(DataRow dr)
         {
@@ -141,6 +162,7 @@ namespace CPUFramework
                 }
             }
         }
+        protected string GetSprocName { get => _getsproc;}
         protected void InvokePropertyChanged([CallerMemberName] string propertyname = "")
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyname));
